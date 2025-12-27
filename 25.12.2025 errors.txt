@@ -1,0 +1,194 @@
+1. Visual Design & Aesthetics
+Issue 1: Inconsistent Opacity & "Dirty" Glassmorphism✅✅✅
+
+Category: Visual
+
+Severity: Medium
+
+Location: style.css (--sidebar-bg), dashboard.html cards
+
+Description: The dashboard uses multiple layers of semi-transparent blacks (rgba(5,5,5,0.85), #1e1e1e, rgba(255,255,255,0.05)). When stacked, these create a muddy, low-contrast visual hierarchy rather than a clean, depth-based interface.
+
+Why: Overuse of transparency without background blurring or careful color tinting makes text harder to read and the interface look "washed out" rather than sleek.
+
+Fix: Standardize elevation levels. Use solid colors for cards (#1E1E1E) and reserve glassmorphism (backdrop-filter) strictly for floating elements like the Sidebar or Modals. Increase the contrast of text-white-50 labels.
+
+Issue 2: Unpolished Typography & Spacing✅✅✅
+
+Category: Visual
+
+Severity: Low
+
+Location: Global
+
+Description: The font pairing (Montserrat headers, Inter body) is solid, but the implementation lacks tightness. Headers often have default margins that create uneven vertical rhythm.
+
+Why: "Apple-level" design relies on mathematical precision in spacing (4px/8px grid).
+
+Fix: Define a strict spacing scale in CSS variables. Ensure all card padding is identical (e.g., p-4). Remove letter-spacing: -0.5px from small headers as it reduces legibility at small sizes.
+
+2. Layout & Information Architecture
+Issue 3: Search Functionality is Fundamentally Broken✅✅✅
+
+Category: UX / Logic
+
+Severity: Critical
+
+Location: members.html (Javascript script at bottom)
+
+Description: The search bar uses client-side JavaScript (document.querySelectorAll) to filter rows, but the table uses server-side pagination ({% if pagination.pages > 1 %}).
+
+Why: If a user searches for "John," the system will only check the 10-20 members currently visible on Page 1. It will not find "John" if he is on Page 2. This destroys trust in the system immediately.
+
+Fix: The search input must wrap in a <form method="GET"> and submit the query to the backend to filter the database, returning the correct result set across all pages.
+
+Issue 4: Hover-Only Member Preview (The "Hover Trap")
+
+Category: UX / Accessibility
+
+Severity: High
+
+Location: members.html (.hover-preview-card)
+
+Description: A detail card appears when hovering over a member's name. It is positioned absolutely (left: 280px).
+
+Why: 1. Mobile Fail: Hover states do not exist on touchscreens. Mobile users will never see this content. 2. Brittleness: If the screen width changes or the name column is wide, the popup will clip or cover the data the user is trying to read. 3. Annoyance: Inadvertent hovering triggers a large popup that obscures the UI.
+
+Fix: Remove the hover card entirely. Instead, use a "Quick View" side drawer (off-canvas) that slides in when the row is clicked, or rely on the dedicated Profile View page.
+
+3. Navigation & Flow
+Issue 5: "Div-as-Link" Anti-Pattern✅✅✅
+
+
+Category: Navigation / Accessibility
+
+Severity: High
+
+Location: dashboard.html (The 3 metric cards)
+
+Description: The cards use onclick="location.href='...'".
+
+Why: 1. No Middle Click: Users cannot Cmd+Click (Mac) or Ctrl+Click (Windows) to open these in a new tab. 2. No Keyboard Access: You cannot tab to these cards. 3. Screen Readers: Blind users will not know these are clickable elements.
+
+Fix: Wrap the entire card content in an <a> tag with display: block; text-decoration: none; color: inherit;. Do not use JavaScript for standard navigation.
+
+
+4. Interaction & Feedback
+Issue 7: "Live Floor" is Static
+
+Category: Trust / Interaction
+
+Severity: Medium
+
+Location: dashboard.html
+
+Description: The section is labeled "Live Floor," implying real-time updates. However, it is a static HTML render.
+
+Why: Users will stare at this expecting updates when a member scans in. When it doesn't update, they assume the software is broken.
+
+Fix: Implement HTMX polling or a WebSocket connection to auto-refresh this specific list every 30 seconds without reloading the page. Alternatively, remove the word "Live" and call it "Recent Check-ins".
+
+Issue 8: Destructive Actions Lack Friction
+
+Category: UX Safety
+
+Severity: High
+
+Location: members.html (Delete Action)
+
+Description: The delete action relies on a simple browser alert: onsubmit="return confirm('Are you sure?');".
+
+Why: Browser native alerts are jarring, interrupt the flow, and are easy to dismiss accidentally. They feel "cheap."
+
+Fix: Use a Bootstrap Modal for confirmation that requires the user to explicitly click a red "Delete Member" button.
+
+5. Accessibility & Usability
+Issue 9: Low Contrast Text
+
+Category: Accessibility
+
+Severity: High
+
+Location: Global (.text-white-50)
+
+Description: The class .text-white-50 renders white at 50% opacity. On a dark gray background, this often fails WCAG AA contrast ratios, making it unreadable for users with visual impairments or in bright rooms (gyms are often bright).
+
+Why: Legibility is the baseline of usability.
+
+Fix: Increase opacity to at least .text-white-70 or use a dedicated gray hex code (e.g., #B0B0B0) that passes contrast checks against the #121212 background.
+
+Issue 10: Touch Targets on Mobile
+
+Category: Accessibility / Mobile
+
+Severity: Medium
+
+Location: members.html (Action Dropdown)
+
+Description: The "three dots" menu button is small.
+
+Why: On a mobile device while walking around a gym floor, hitting a 20x20px icon is frustrating.
+
+Fix: Increase the padding of the action button to ensure a minimum 44x44px clickable area.
+
+6. Responsiveness & Device Adaptation
+Issue 11: Dashboard Card Squashing
+
+Category: Layout
+
+Severity: Medium
+
+Location: dashboard.html
+
+Description: The layout uses col-md-4 for metric cards. On tablet screens (portrait), these columns will become very narrow, likely breaking the text layout (e.g., "Revenue (Month)" wrapping awkwardly).
+
+Why: Bootstrap's grid snaps hard.
+
+Fix: Use col-12 col-md-6 col-lg-4. On tablets, show 2 cards per row, or stack them all.
+
+Issue 12: Sidebar Mobile Toggle Transition
+
+Category: Visual Polish
+
+Severity: Low
+
+Location: base.html styles
+
+Description: The sidebar transitions left property. This performs worse (FPS-wise) than transforming translate3d.
+
+Why: On lower-end Android devices, the sidebar animation will jitter.
+
+Fix: Use transform: translateX(-100%) to transform: translateX(0) for buttery smooth 60fps animations.
+
+7. Trust, Clarity & Perceived Quality
+Issue 13: Generic Browser Inputs
+
+Category: Aesthetics
+
+Severity: Medium
+
+Location: new_member.html
+
+Description: The <input type="date"> and <select> elements will render with the default browser OS styling (white backgrounds on Windows/Android) inside a dark mode app.
+
+Why: Seeing a bright white native dropdown in a dark app breaks immersion and looks unfinished.
+
+Fix: Use a library like TomSelect or custom CSS to style dropdowns and date pickers to match the dark theme (The code references Flatpickr, but ensure it's applied to all date inputs, not just some).
+
+8. Conversion & Business Impact
+Issue 14: Hidden "New Member" CTA on Mobile
+
+Category: Business Logic
+
+Severity: High
+
+Location: dashboard.html
+
+Description: The "New Member" button is in the header. On mobile, if the header wraps or the user scrolls down to check "Live Floor," the primary conversion action (adding a paying customer) is lost.
+
+Why: In a gym, a walk-in needs to be registered fast.
+
+Fix: On mobile, add a "Floating Action Button" (FAB) (+) in the bottom right corner that is always sticky, allowing staff to register a new member from anywhere in the dashboard.
+
+Final Audit Score: C+
+The foundation is decent, but the implementation has "developer UI" written all over it. The broken search and accessible navigation issues are release-blockers. The visual design needs a pass to tighten spacing and contrast to reach that "premium SaaS" feel.

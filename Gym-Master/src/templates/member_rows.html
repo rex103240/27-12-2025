@@ -1,0 +1,134 @@
+{% for m in members %}
+<tr class="member-row" onclick="window.location='{{ url_for('members.view_member', id=m.id) }}'">
+    
+    <td class="ps-4 position-relative">
+        <div class="d-flex align-items-center">
+            {% if m.photo_path %}
+            <img src="{{ url_for('static', filename='uploads/members/' + m.photo_path) }}" class="rounded-circle me-3" width="40" height="40" style="object-fit: cover;">
+            {% else %}
+            <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                <i class="bi bi-person-fill text-white"></i>
+            </div>
+            {% endif %}
+            <div>
+                <div class="fw-bold text-white text-truncate" style="max-width: 200px;">{{ m.name }}</div>
+                <div class="small text-white-50">{{ m.phone }}</div>
+            </div>
+        </div>
+
+        <div class="hover-preview-card text-center">
+            {% if m.photo_path %}
+            <img src="{{ url_for('static', filename='uploads/members/' + m.photo_path) }}" class="rounded-circle mb-3 border border-2 border-primary" width="80" height="80" style="object-fit: cover;">
+            {% else %}
+            <div class="rounded-circle bg-dark border border-secondary d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                <i class="bi bi-person-fill display-4 text-secondary"></i>
+            </div>
+            {% endif %}
+            
+            <h5 class="fw-bold text-white mb-1">{{ m.name }}</h5>
+            <p class="text-primary small mb-3">{{ m.plan_name }} Plan</p>
+            
+            <div class="row g-2 small text-white-50 mb-3">
+                <div class="col-6 text-end border-end border-secondary pe-2">
+                    Joined<br>
+                    <span class="text-white">{{ m.join_date.strftime('%d %b') }}</span>
+                </div>
+                <div class="col-6 text-start ps-2">
+                    Expires<br>
+                    <span class="text-white">{{ m.expiry_date.strftime('%d %b') }}</span>
+                </div>
+            </div>
+
+            <div class="badge {{ 'bg-success' if m.status == 'Active' else 'bg-danger' }} w-100 py-2">
+                {{ m.status }} Member
+            </div>
+        </div>
+    </td>
+
+    <td>
+        <span class="badge bg-secondary bg-opacity-25 text-white-50 border border-secondary border-opacity-25">
+            {{ m.plan_name }}
+        </span>
+    </td>
+    <td class="text-white-50 small">{{ m.join_date.strftime('%d %b %Y') }}</td>
+    <td>
+        {% if m.days_left < 0 %}
+            <span class="text-danger fw-bold small">Expired</span>
+        {% elif m.days_left <= 5 %}
+            <span class="text-warning fw-bold small">{{ m.days_left }} Days Left</span>
+        {% else %}
+            <span class="text-success small">{{ m.days_left }} Days Left</span>
+        {% endif %}
+        <div class="small text-white-50">{{ m.expiry_date.strftime('%d %b %Y') }}</div>
+    </td>
+    <td>
+        {% if m.status == 'Active' %}
+            <span class="badge bg-success bg-opacity-10 text-success">Active</span>
+        {% else %}
+            <span class="badge bg-danger bg-opacity-10 text-danger">Inactive</span>
+        {% endif %}
+    </td>
+    <td class="text-end pe-4">
+        <div class="dropdown" onclick="event.stopPropagation();">
+            <button class="btn btn-sm btn-outline-secondary border-0" data-bs-toggle="dropdown">
+                <i class="bi bi-three-dots-vertical"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-dark">
+                <li><a class="dropdown-item" href="{{ url_for('members.view_member', id=m.id) }}"><i class="bi bi-eye me-2"></i>View Profile</a></li>
+                <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#renewModal{{ m.id }}"><i class="bi bi-arrow-repeat me-2"></i>Renew Plan</a></li>
+                <li><hr class="dropdown-divider border-secondary"></li>
+                <li>
+                    <form action="{{ url_for('members.delete_member', id=m.id) }}" method="POST" onsubmit="return confirm('Are you sure?');">
+                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Delete</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </td>
+</tr>
+
+<div class="modal fade" id="renewModal{{ m.id }}" tabindex="-1" onclick="event.stopPropagation();">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-white border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Renew Membership: {{ m.name }}</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('members.renew_member', id=m.id) }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">Select Plan</label>
+                        <select name="plan_id" class="form-select bg-dark text-white border-secondary">
+                            {% for p in plans %}
+                            <option value="{{ p.id }}">{{ p.name }} - ₹{{ p.price }} ({{ p.duration_days }} Days)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">Payment Method</label>
+                        <select name="payment_method" class="form-select bg-dark text-white border-secondary">
+                            <option value="Cash">Cash</option>
+                            <option value="UPI">UPI</option>
+                            <option value="Card">Card</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Renew & Pay</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% else %}
+<tr>
+    <td colspan="6" class="text-center py-5">
+        <div class="d-flex flex-column align-items-center justify-content-center opacity-50">
+            <i class="bi bi-search display-1 mb-3"></i>
+            <h4 class="text-white">No members found</h4>
+            <p class="text-white-50">Try searching by ID, Name, or Phone Number</p>
+        </div>
+    </td>
+</tr>
+{% endfor %}

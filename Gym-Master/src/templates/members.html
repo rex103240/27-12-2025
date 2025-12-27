@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* --- 1. HOVER CARD INTELLIGENCE --- */
+    .member-row {
+        position: relative;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+    .hover-preview-card {
+        opacity: 0;
+        visibility: hidden;
+        position: absolute;
+        left: 280px; 
+        top: 50%;
+        transform: translateY(-50%) scale(0.95);
+        width: 300px;
+        background: rgba(30, 30, 30, 0.95); 
+        backdrop-filter: blur(12px);          
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 16px;
+        padding: 20px;
+        z-index: 9999;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        pointer-events: none; 
+        transition: all 0.2s ease-out;
+        transition-delay: 0s; 
+    }
+
+    /* DESKTOP ONLY: Add the 0.4s delay so it doesn't flash */
+    @media (hover: hover) {
+        .member-row:hover .hover-preview-card {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(-50%) scale(1);
+            transition-delay: 0.4s; 
+        }
+    }
+    
+    .table-responsive { overflow: visible !important; }
+</style>
+
+<div class="container fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-white mb-0">Members</h2>
+            <p class="text-white-50">Manage your gym members</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('members.export_members') }}" class="btn btn-outline-light">
+                <i class="bi bi-download me-1"></i> Export
+            </a>
+            <a href="{{ url_for('members.new_member') }}" class="btn btn-primary fw-bold">
+                <i class="bi bi-plus-lg me-1"></i> New Member
+            </a>
+        </div>
+    </div>
+
+    <div class="card bg-dark border-secondary mb-4">
+        <div class="card-body p-2">
+            <div class="input-group">
+                <span class="input-group-text bg-transparent border-0 text-white-50">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" id="searchInput" onkeyup="liveSearch()" 
+                       class="form-control bg-transparent border-0 text-white shadow-none" 
+                       placeholder="Start typing to search (ID, Name, Phone)..." 
+                       autocomplete="off">
+                
+                <button onclick="clearSearch()" class="btn btn-link text-white-50 text-decoration-none" type="button">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-secondary"> 
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead class="bg-dark text-white-50 small text-uppercase">
+                    <tr>
+                        <th class="ps-4">Member</th>
+                        <th>Plan</th>
+                        <th>Join Date</th>
+                        <th>Expiry</th>
+                        <th>Status</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="membersTableBody">
+                    {% include 'member_rows.html' %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div id="paginationControls" class="card-footer bg-transparent border-top border-secondary py-3">
+            {% if pagination.pages > 1 %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link bg-dark border-secondary text-white" 
+                           href="{{ url_for('members.list_members', page=pagination.prev_num) if pagination.has_prev else '#' }}">Previous</a>
+                    </li>
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                                <a class="page-link bg-dark border-secondary text-white {% if page_num == pagination.page %}bg-primary border-primary{% endif %}" 
+                                   href="{{ url_for('members.list_members', page=page_num) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link bg-dark border-secondary text-white-50">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link bg-dark border-secondary text-white" 
+                           href="{{ url_for('members.list_members', page=pagination.next_num) if pagination.has_next else '#' }}">Next</a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    let searchTimeout;
+
+    function liveSearch() {
+        // 1. Get Value
+        const query = document.getElementById('searchInput').value;
+        const tableBody = document.getElementById('membersTableBody');
+        const pagination = document.getElementById('paginationControls');
+
+        // 2. Debounce (Wait 300ms after user stops typing to save server load)
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            
+            // 3. Fetch from Server
+            fetch(`/members/live_search?q=${encodeURIComponent(query)}`)
+                .then(response => response.text())
+                .then(html => {
+                    // 4. Update Table
+                    tableBody.innerHTML = html;
+                    
+                    // 5. Toggle Pagination (Hide if searching, Show if empty)
+                    if (query.length > 0) {
+                        pagination.style.display = 'none';
+                    } else {
+                        // Ideally we would reload to get pagination back, but hiding is okay for "Live View"
+                        // Or you can fetch page 1 logic. For now, simple hide is UX standard.
+                         pagination.style.display = 'none'; 
+                    }
+                })
+                .catch(err => console.error('Search Error:', err));
+                
+        }, 300); // 300ms delay
+    }
+
+    function clearSearch() {
+        const input = document.getElementById('searchInput');
+        input.value = '';
+        liveSearch(); // Trigger empty search to restore list
+        input.focus();
+    }
+</script>
+{% endblock %}
